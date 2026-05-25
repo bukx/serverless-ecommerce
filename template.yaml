@@ -1,0 +1,25 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Serverless e-commerce MVP
+
+Resources:
+  CatalogFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.12
+      Handler: serverless_ecommerce.handlers.list_products_handler
+      CodeUri: src/
+
+  OrderFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.12
+      Handler: serverless_ecommerce.handlers.create_order_handler
+      CodeUri: src/
+
+  LookupOrderFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.12
+      Handler: serverless_ecommerce.handlers.get_order_handler
+      CodeUri: src/

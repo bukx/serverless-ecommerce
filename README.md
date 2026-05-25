@@ -1,75 +1,43 @@
-# Serverless E-commerce Platform — Architecture
+# Serverless E-Commerce
 
-> Serverless e-commerce learning project on AWS Lambda, API Gateway, and DynamoDB, designed to scale to high transaction volumes.
-> Repo: [github.com/bukx/serverless-ecommerce](https://github.com/bukx/serverless-ecommerce)
+Buildable MVP for a serverless e-commerce backend with Lambda-style handlers,
+local-first execution, and an AWS SAM template stub for deployment wiring.
 
-![Architecture](./architecture.png)
+## What is included
 
-## Mermaid view
+- Product catalog and checkout logic
+- Lambda-style handlers for catalog, order creation, and order lookup
+- In-memory repository for local runs and tests
+- AWS SAM template stub showing how to wire the handlers
+- Unit tests using the Python standard library
 
-```mermaid
-flowchart LR
-    U(["🛍️ Shoppers"])
+## Run locally
 
-    subgraph Edge["Media + Static Delivery"]
-        CF["CloudFront<br/>low-latency cache"]
-        S3I["S3<br/>product images"]
-        CF -- origin --> S3I
-    end
-
-    subgraph API["API Layer"]
-        GW["API Gateway<br/>REST"]
-    end
-
-    subgraph Compute["Compute — Lambda"]
-        FCAT["Catalog"]
-        FCART["Cart"]
-        FCHK["Checkout / Payments"]
-        FORD["Orders"]
-    end
-
-    subgraph Pay["Secure Payments"]
-        KMS["AWS KMS<br/>encrypt secrets"]
-        STR["Stripe API"]
-    end
-
-    DDB[("DynamoDB<br/>high-volume tables")]
-
-    subgraph CICD["CI/CD — Infra as Code"]
-        GH["GitHub Actions<br/>lint · test · deploy"]
-        SAM["AWS SAM /<br/>CloudFormation"]
-    end
-
-    U --> CF
-    U -- API calls --> GW
-    GW --> FCAT & FCART & FCHK & FORD
-    FCAT --> DDB
-    FCART --> DDB
-    FORD --> DDB
-    FCHK --> DDB
-    FCHK -- decrypt key --> KMS
-    FCHK -- charge --> STR
-    GH -. deploy .-> SAM
-    SAM -. provisions .-> GW
-```
-
-## Components & data flow
-
-| Layer | Service | Responsibility |
-|-------|---------|----------------|
-| Edge / media | **CloudFront + S3** | Serve product images with low-latency edge caching; S3 is the origin. |
-| API | **API Gateway (REST)** | Single HTTPS entry point; routes to per-domain Lambdas. |
-| Compute | **Lambda** | Stateless functions for catalog, cart, checkout/payments, orders — scale horizontally with traffic. |
-| Data | **DynamoDB** | On-demand NoSQL tables sized for high transaction volume. |
-| Payments | **KMS + Stripe** | KMS decrypts the Stripe secret at runtime; checkout Lambda charges via the Stripe API. |
-| Delivery | **GitHub Actions + SAM/CloudFormation** | On push to `main`: lint → test → deploy IaC stack. |
-
-## Design notes
-- **Scale to high volume:** Lambda concurrency + DynamoDB on-demand capacity remove fixed server limits.
-- **Secrets never in code:** Stripe key stays encrypted; only KMS-authorized Lambdas can decrypt.
-- **Reproducible infra:** the entire stack (API GW, Lambdas, tables, CloudFront) is described in SAM templates.
-
-## Render the PNG
 ```bash
-python architecture.py   # requires: pip install diagrams  +  graphviz binary
+python3 -m unittest discover -s tests -v
 ```
+
+## Example events
+
+```python
+from serverless_ecommerce.handlers import list_products_handler, create_order_handler
+
+catalog = list_products_handler({}, None)
+order = create_order_handler(
+    {
+        "body": {
+            "customer_email": "buyer@example.com",
+            "items": [
+                {"product_id": "sku-hoodie", "quantity": 2},
+                {"product_id": "sku-mug", "quantity": 1},
+            ],
+        }
+    },
+    None,
+)
+```
+
+## Deployment notes
+
+The `template.yaml` file is intentionally small. It gives the repo a clean path
+to SAM deployment later without requiring AWS credentials to run the project now.
