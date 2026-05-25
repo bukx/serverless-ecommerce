@@ -3,6 +3,8 @@
 Buildable MVP for a serverless e-commerce backend with Lambda-style handlers,
 local-first execution, and an AWS SAM template stub for deployment wiring.
 
+![Architecture](./architecture.png)
+
 ## What is included
 
 - Product catalog and checkout logic
