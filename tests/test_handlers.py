@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pathlib
+import json
 import sys
 import unittest
 
@@ -20,7 +21,8 @@ class HandlerTests(unittest.TestCase):
     def test_catalog_handler_returns_products(self) -> None:
         response = list_products_handler({}, None)
         self.assertEqual(response["statusCode"], 200)
-        self.assertGreaterEqual(len(response["body"]["products"]), 3)
+        payload = json.loads(response["body"])
+        self.assertGreaterEqual(len(payload["products"]), 3)
 
     def test_create_and_get_order(self) -> None:
         create_response = create_order_handler(
@@ -36,15 +38,17 @@ class HandlerTests(unittest.TestCase):
             None,
         )
         self.assertEqual(create_response["statusCode"], 201)
-        order_id = create_response["body"]["order"]["order_id"]
+        create_payload = json.loads(create_response["body"])
+        order_id = create_payload["order"]["order_id"]
 
         lookup_response = get_order_handler(
             {"pathParameters": {"order_id": order_id}},
             None,
         )
         self.assertEqual(lookup_response["statusCode"], 200)
+        lookup_payload = json.loads(lookup_response["body"])
         self.assertEqual(
-            lookup_response["body"]["order"]["customer_email"],
+            lookup_payload["order"]["customer_email"],
             "buyer@example.com",
         )
 

@@ -1,25 +1,148 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
-Description: Serverless e-commerce MVP
+Description: Deployable serverless e-commerce API
+
+Parameters:
+  PaymentBackend:
+    Type: String
+    Default: mock
+    AllowedValues:
+      - mock
+      - stripe
+  StripeSecretArn:
+    Type: String
+    Default: ""
+    Description: 'Optional Secrets Manager ARN containing Stripe API key as plaintext or JSON {"api_key":"..."}'
+
+Conditions:
+  HasStripeSecret: !Not [!Equals [!Ref StripeSecretArn, ""]]
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 15
+    MemorySize: 256
+    Tracing: Active
+    Environment:
+      Variables:
+        ORDERS_TABLE_NAME: !Ref OrdersTable
+        PAYMENT_BACKEND: !Ref PaymentBackend
+        STRIPE_SECRET_ARN: !Ref StripeSecretArn
+
+  Api:
+    Auth:
+      DefaultAuthorizer: AWS_IAM
+    MethodSettings:
+      - HttpMethod: "*"
+        ResourcePath: "/*"
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
 
 Resources:
+  CommerceApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: Prod
+      TracingEnabled: true
+
+  ProductMediaBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      VersioningConfiguration:
+        Status: Enabled
+
+  OrdersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: order_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: order_id
+          KeyType: HASH
+      SSESpecification:
+        SSEEnabled: true
+
   CatalogFunction:
     Type: AWS::Serverless::Function
     Properties:
-      Runtime: python3.12
-      Handler: serverless_ecommerce.handlers.list_products_handler
       CodeUri: src/
+      Handler: serverless_ecommerce.handlers.list_products_handler
+      Events:
+        ListProducts:
+          Type: Api
+          Properties:
+            RestApiId: !Ref CommerceApi
+            Path: /products
+            Method: get
 
-  OrderFunction:
+  CheckoutFunction:
     Type: AWS::Serverless::Function
     Properties:
-      Runtime: python3.12
-      Handler: serverless_ecommerce.handlers.create_order_handler
       CodeUri: src/
+      Handler: serverless_ecommerce.handlers.create_order_handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref OrdersTable
+        - Statement:
+            - Effect: Allow
+              Action:
+                - secretsmanager:GetSecretValue
+              Resource: !If
+                - HasStripeSecret
+                - !Ref StripeSecretArn
+                - !Sub "arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:unused"
+      Events:
+        CreateOrder:
+          Type: Api
+          Properties:
+            RestApiId: !Ref CommerceApi
+            Path: /orders
+            Method: post
 
   LookupOrderFunction:
     Type: AWS::Serverless::Function
     Properties:
-      Runtime: python3.12
-      Handler: serverless_ecommerce.handlers.get_order_handler
       CodeUri: src/
+      Handler: serverless_ecommerce.handlers.get_order_handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref OrdersTable
+      Events:
+        GetOrder:
+          Type: Api
+          Properties:
+            RestApiId: !Ref CommerceApi
+            Path: /orders/{order_id}
+            Method: get
+
+  HealthFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: serverless_ecommerce.handlers.health_handler
+      Events:
+        Health:
+          Type: Api
+          Properties:
+            RestApiId: !Ref CommerceApi
+            Path: /health
+            Method: get
+
+Outputs:
+  ApiBaseUrl:
+    Value: !Sub "https://${CommerceApi}.execute-api.${AWS::Region}.amazonaws.com/Prod"
+  OrdersTableName:
+    Value: !Ref OrdersTable
+  ProductMediaBucketName:
+    Value: !Ref ProductMediaBucket
