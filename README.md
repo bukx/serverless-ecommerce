@@ -1,18 +1,28 @@
-# Serverless E-Commerce
+# Serverless E-Commerce Backend
 
-Deployable serverless e-commerce backend with Lambda-style handlers,
-local-first execution, DynamoDB persistence, and an AWS SAM deployment template.
+Deployable e-commerce backend built with Lambda-style Python handlers, DynamoDB persistence, API Gateway routes, and AWS SAM. The repo is structured so the same application logic can run locally with an in-memory repository or in AWS with managed services.
 
 ![Architecture](./architecture.png)
 
+## Why this repo matters
+
+This project is a clean example of how to design a small commerce service as a serverless application instead of a long-running monolith. It keeps the business logic testable locally while still mapping cleanly to AWS primitives.
+
 ## What is included
 
-- Product catalog and checkout logic
-- Lambda-style handlers for catalog, checkout, order lookup, and health
-- Local in-memory repository for tests plus DynamoDB persistence in AWS
-- AWS SAM template with API Gateway routes, DynamoDB, and an S3 media bucket
-- Optional Stripe integration through Secrets Manager
-- Unit tests using the Python standard library
+- catalog, order creation, order lookup, and health endpoints
+- Lambda-style handlers under `src/`
+- local test path with in-memory persistence
+- AWS SAM deployment template for API Gateway, DynamoDB, and S3
+- optional Stripe-backed payment flow via Secrets Manager integration
+
+## API surface
+
+After deployment, the stack exposes:
+- `GET /products`
+- `POST /orders`
+- `GET /orders/{order_id}`
+- `GET /health`
 
 ## Run locally
 
@@ -28,18 +38,10 @@ sam deploy --guided
 ```
 
 Important parameters:
-
 - `PaymentBackend=mock` for a no-external-dependency deployment
-- `PaymentBackend=stripe` and `StripeSecretArn=...` to enable live Stripe charges
+- `PaymentBackend=stripe` and `StripeSecretArn=...` for live Stripe charges
 
-API routes after deploy:
-
-- `GET /products`
-- `POST /orders`
-- `GET /orders/{order_id}`
-- `GET /health`
-
-## Example events
+## Example usage
 
 ```python
 from serverless_ecommerce.handlers import list_products_handler, create_order_handler
@@ -59,8 +61,24 @@ order = create_order_handler(
 )
 ```
 
-## Deployment notes
+## Deployment behavior
 
-The Lambda runtime uses DynamoDB automatically when `ORDERS_TABLE_NAME` is set.
-Without AWS environment variables, the app falls back to the in-memory repository
-so local tests still run without cloud credentials.
+When `ORDERS_TABLE_NAME` is set, the runtime uses DynamoDB persistence. Without AWS environment variables, the application falls back to the in-memory repository so local development and tests work without cloud credentials.
+
+## Repository layout
+
+```text
+.
+|-- src/                # application logic and Lambda-style handlers
+|-- tests/              # unit tests
+|-- template.yaml       # AWS SAM stack
+|-- architecture.py     # diagram source
+`-- architecture.png    # rendered architecture diagram
+```
+
+## What this demonstrates
+
+- serverless API design for a commerce workflow
+- separation between business logic and infrastructure adapters
+- local-first testing for cloud-native applications
+- straightforward AWS deployment with SAM
