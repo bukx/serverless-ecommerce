@@ -1,6 +1,18 @@
 """Static catalog data used by the checkout flow."""
 
-CATALOG = {
+from __future__ import annotations
+
+from typing import TypedDict
+
+
+class Product(TypedDict):
+    id: str
+    name: str
+    price_cents: int
+    currency: str
+
+
+CATALOG: dict[str, Product] = {
     "sku-hoodie": {
         "id": "sku-hoodie",
         "name": "Cloud Hoodie",

@@ -4,9 +4,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from decimal import ROUND_HALF_UP, Decimal
 from uuid import uuid4
 
-from .catalog import CATALOG
+from .catalog import CATALOG, Product
+
+TAX_RATE = Decimal("0.0825")
 
 
 @dataclass(slots=True)
@@ -15,8 +18,14 @@ class LineItem:
     quantity: int
 
 
-def list_products() -> list[dict]:
+def list_products() -> list[Product]:
     return list(CATALOG.values())
+
+
+def calculate_tax_cents(subtotal_cents: int) -> int:
+    subtotal = Decimal(subtotal_cents) / Decimal("100")
+    tax = (subtotal * TAX_RATE).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    return int(tax * 100)
 
 
 def build_order(customer_email: str, items: list[dict]) -> dict:
@@ -51,7 +60,7 @@ def build_order(customer_email: str, items: list[dict]) -> dict:
         )
 
     shipping_cents = 0 if subtotal_cents >= 7500 else 799
-    tax_cents = round(subtotal_cents * 0.0825)
+    tax_cents = calculate_tax_cents(subtotal_cents)
     total_cents = subtotal_cents + shipping_cents + tax_cents
 
     return {

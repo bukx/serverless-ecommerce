@@ -1,13 +1,13 @@
 """Serverless E-commerce Platform — architecture diagram.
 Run: python architecture.py  (outputs architecture.png)
 """
-from diagrams import Diagram, Cluster, Edge
-from diagrams.aws.network import CloudFront, APIGateway
+from diagrams import Cluster, Diagram, Edge
 from diagrams.aws.compute import Lambda
 from diagrams.aws.database import Dynamodb
-from diagrams.aws.storage import S3
-from diagrams.aws.security import KMS
 from diagrams.aws.management import Cloudformation
+from diagrams.aws.network import APIGateway, CloudFront
+from diagrams.aws.security import KMS
+from diagrams.aws.storage import S3
 from diagrams.onprem.client import Users
 from diagrams.onprem.vcs import Github
 from diagrams.saas.payment import Stripe

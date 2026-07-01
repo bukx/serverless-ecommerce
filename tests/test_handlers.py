@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-import pathlib
 import json
+import pathlib
 import sys
 import unittest
 
@@ -15,6 +15,7 @@ from serverless_ecommerce.handlers import (  # noqa: E402
     get_order_handler,
     list_products_handler,
 )
+from serverless_ecommerce.service import calculate_tax_cents  # noqa: E402
 
 
 class HandlerTests(unittest.TestCase):
@@ -63,6 +64,9 @@ class HandlerTests(unittest.TestCase):
             None,
         )
         self.assertEqual(response["statusCode"], 400)
+
+    def test_tax_rounding_uses_currency_safe_rounding(self) -> None:
+        self.assertEqual(calculate_tax_cents(200), 17)
 
 
 if __name__ == "__main__":
