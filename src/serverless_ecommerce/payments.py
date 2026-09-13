@@ -51,6 +51,7 @@ def _charge_with_stripe(order: dict) -> dict:
         headers={
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/x-www-form-urlencoded",
+            "Idempotency-Key": order["order_id"],
         },
         method="POST",
     )

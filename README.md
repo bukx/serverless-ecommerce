@@ -30,6 +30,8 @@ After deployment, the stack exposes:
 python3 -m unittest discover -s tests -v
 ```
 
+For an API-like local loop, `sam local start-api` will exercise the same handlers defined in `template.yaml`.
+
 ## Deploy to AWS
 
 ```bash
@@ -64,6 +66,8 @@ order = create_order_handler(
 ## Deployment behavior
 
 When `ORDERS_TABLE_NAME` is set, the runtime uses DynamoDB persistence. Without AWS environment variables, the application falls back to the in-memory repository so local development and tests work without cloud credentials.
+
+The checkout flow persists a `pending_payment` order before charging and updates it to `paid`, `payment_processing`, or `payment_failed` so failed downstream payments do not silently erase checkout attempts.
 
 ## Repository layout
 

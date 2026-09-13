@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal
+from typing import Any
 from uuid import uuid4
 
 from .catalog import CATALOG, Product
@@ -28,13 +29,14 @@ def calculate_tax_cents(subtotal_cents: int) -> int:
     return int(tax * 100)
 
 
-def build_order(customer_email: str, items: list[dict]) -> dict:
-    if not customer_email or "@" not in customer_email:
+def build_order(customer_email: str, items: list[dict[str, Any]]) -> dict[str, Any]:
+    normalized_email = customer_email.strip().lower()
+    if not normalized_email or "@" not in normalized_email:
         raise ValueError("customer_email must be a valid email address")
-    if not items:
+    if not isinstance(items, list) or not items:
         raise ValueError("items must not be empty")
 
-    normalized_items: list[dict] = []
+    normalized_items: list[dict[str, Any]] = []
     subtotal_cents = 0
 
     for raw_item in items:
@@ -65,8 +67,8 @@ def build_order(customer_email: str, items: list[dict]) -> dict:
 
     return {
         "order_id": f"ord_{uuid4().hex[:12]}",
-        "customer_email": customer_email,
-        "status": "created",
+        "customer_email": normalized_email,
+        "status": "pending_payment",
         "created_at": datetime.now(UTC).isoformat(),
         "items": normalized_items,
         "summary": {
